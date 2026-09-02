@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SVG Potmeters Dashboard</title>
+    <style>
+        /* Zorg dat de pagina geen marges heeft en de achtergrond donker is */
+        html, body { 
+            margin: 0; 
+            padding: 0; 
+            background: #1e1e24; 
+            overflow: hidden;
+            user-select: none; /* Voorkomt blauwe selectietekst tijdens het slepen */
+        }
+        svg {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+    <script type="text/javascript">
+        let activeKnob = null;
+        let startY = 0;
+        let startVal = 0;
+
+        // Start het slepen (Muis omlaag)
+        function startDrag(e, element) {
+            activeKnob = element;
+            startY = e.clientY;
+            startVal = parseFloat(activeKnob.getAttribute("data-current-val"));
+            
+            // Luister op het hele document zodat de muis overal mag bewegen tijdens het slepen
+            document.addEventListener('mousemove', doDrag);
+            document.addEventListener('mouseup', stopDrag);
+        }
+
+        // Het feitelijke slepen
+        function doDrag(e) {
+            if (!activeKnob) return;
+
+            // Bereken hoeveel pixels de muis verticaal is verschoven (omhoog = positief)
+            const deltaY = startY - e.clientY; 
+
+            const min = parseFloat(activeKnob.getAttribute("data-min"));
+            const max = parseFloat(activeKnob.getAttribute("data-max"));
+            const range = max - min;
+
+            // Gevoeligheid: 150 pixels slepen brengt de knop van min naar max
+            const gevoeligheid = 150; 
+            let newVal = startVal + (deltaY / gevoeligheid) * range;
+
+            // Begrenzen binnen min/max
+            if (newVal < min) newVal = min;
+            if (newVal > max) newVal = max;
+
+            // Afronden op basis van de XML data-step attribuut
+            const step = activeKnob.getAttribute("data-step");
+            if (step === "1") {
+                newVal = Math.round(newVal);
+            } else {
+                newVal = Math.round(newVal * 10) / 10;
+            }
+
+            // Sla de waarde live op in het XML data-attribuut
+            activeKnob.setAttribute("data-current-val", newVal);
+
+            // Update de visuele wijzer van DEZE knop (-135 tot +135 graden)
+            const percentage = (newVal - min) / range;
+            const graden = -135 + (percentage * 270);
+            activeKnob.querySelector(".wijzer").setAttribute("transform", `rotate(${graden} 60 60)`);
+
+            // Update het tekstlabel in de SVG
+            activeKnob.querySelector(".waarde-label").textContent = newVal + activeKnob.getAttribute("data-unit");
+
+            // STUUR DATA NAAR JAVA
+            if (window.javaApp && typeof window.javaApp.onControlChange === 'function') {
+                window.javaApp.onControlChange(activeKnob.getAttribute("id"), newVal);
+            }
+        }
+
+        // Stop het slepen
+        function stopDrag() {
+            activeKnob = null;
+            document.removeEventListener('mousemove', doDrag);
+            document.removeEventListener('mouseup', stopDrag);
+        }
+    </script>
+</head>
+<body>
+
+  <!-- De complete SVG staat nu INLINE in de HTML -->
+  <svg viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg">
+    
+    <defs>
+      <!-- HET VISUELE SJABLOON (Schoon, herbruikbaar SVG element) -->
+      <g id="potmeter-visueel">
+        <!-- Onzichtbare grotere klik-cirkel voor betere touch/muis registratie -->
+        <circle cx="60" cy="60" r="50" fill="transparent" style="cursor: ns-resize;" />
+        <!-- Buitenste schaalverdeling (grijze ring) -->
+        <circle cx="60" cy="60" r="45" fill="none" stroke="#2c2c35" stroke-width="6" stroke-dasharray="210 280" stroke-linecap="round" transform="rotate(135 60 60)" />
+        <!-- De fysieke ronde knop -->
+        <circle cx="60" cy="60" r="35" fill="#3a3a45" stroke="#4f4f5e" stroke-width="2" style="cursor: ns-resize;" />
+      </g>
+    </defs>
+
+    <!-- ================= POTMETER 1 (VOLUME) ================= -->
+    <!-- De unieke XML data staat direct op deze hoofd-g tags -->
+    <g id="master_volume" class="potmeter" data-min="0" data-max="100" data-current-val="25" data-step="1" data-unit="%" transform="translate(20, 20)" onmousedown="startDrag(event, this)">
+      <use href="#potmeter-visueel" />
+      <!-- Stand op 25% -> graden = -135 + (0.25 * 270) = -67.5 -->
+      <line class="wijzer" x1="60" y1="60" x2="60" y2="30" stroke="#00ffcc" stroke-width="4" stroke-linecap="round" transform="rotate(-67.5 60 60)" />
+      
+      <text x="60" y="130" fill="#fff" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">Volume</text>
+      <text class="waarde-label" x="60" y="150" fill="#00ffcc" font-family="sans-serif" font-size="12" text-anchor="middle">25%</text>
+    </g>
+
+    <!-- ================= POTMETER 2 (GAIN) ================= -->
+    <g id="input_gain" class="potmeter" data-min="0" data-max="12" data-current-val="6" data-step="0.1" data-unit="dB" transform="translate(160, 20)" onmousedown="startDrag(event, this)">
+      <use href="#potmeter-visueel" />
+      <line class="wijzer" x1="60" y1="60" x2="60" y2="30" stroke="#00ffcc" stroke-width="4" stroke-linecap="round" transform="rotate(0 60 60)" />
+      
+      <text x="60" y="130" fill="#fff" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">Gain</text>
+      <text class="waarde-label" x="60" y="150" fill="#00ffcc" font-family="sans-serif" font-size="12" text-anchor="middle">6dB</text>
+    </g>
+
+    <!-- ================= POTMETER 3 (PAN) ================= -->
+    <g id="audio_pan" class="potmeter" data-min="-50" data-max="50" data-current-val="0" data-step="1" data-unit="" transform="translate(300, 20)" onmousedown="startDrag(event, this)">
+      <use href="#potmeter-visueel" />
+      <line class="wijzer" x1="60" y1="60" x2="60" y2="30" stroke="#00ffcc" stroke-width="4" stroke-linecap="round" transform="rotate(0 60 60)" />
+      
+      <text x="60" y="130" fill="#fff" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">Pan L/R</text>
+      <text class="waarde-label" x="60" y="150" fill="#00ffcc" font-family="sans-serif" font-size="12" text-anchor="middle">0</text>
+    </g>
+
+    <!-- ================= POTMETER 4 (CUTOFF) ================= -->
+    <g id="filter_cutoff" class="potmeter" data-min="20" data-max="20000" data-current-val="10000" data-step="1" data-unit="Hz" transform="translate(440, 20)" onmousedown="startDrag(event, this)">
+      <use href="#potmeter-visueel" />
+      <line class="wijzer" x1="60" y1="60" x2="60" y2="30" stroke="#00ffcc" stroke-width="4" stroke-linecap="round" transform="rotate(0 60 60)" />
+      
+      <text x="60" y="130" fill="#fff" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">Cutoff</text>
+      <text class="waarde-label" x="60" y="150" fill="#00ffcc" font-family="sans-serif" font-size="12" text-anchor="middle">10000Hz</text>
+    </g>
+
+  </svg>
+
+</body>
+</html>

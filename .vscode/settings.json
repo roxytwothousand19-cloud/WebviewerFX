@@ -1,0 +1,16 @@
+{
+    "java.home": "/usr/local/Cellar/openjdk/26.0.1/libexec/openjdk.jdk/Contents/Home",
+    "java.jdt.ls.java.home": "/usr/local/Cellar/openjdk/26.0.1/libexec/openjdk.jdk/Contents/Home",
+    "java.configuration.runtimes": [
+        {
+            "name": "JavaSE-26",
+            "path": "/usr/local/Cellar/openjdk/26.0.1/libexec/openjdk.jdk/Contents/Home",
+            "default": true
+        },
+        {
+            "name": "JavaSE-25",
+            "path": "/Library/Java/JavaVirtualMachines/zulu-25.jdk/Contents/Home"
+        }
+    ],
+    "java.configuration.updateBuildConfiguration": "interactive"
+}

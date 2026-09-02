@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SVG Volumeknop naar Java</title>
+    <style>
+        body { background: #1e1e24; color: white; font-family: sans-serif; text-align: center; padding-top: 50px; }
+        svg { cursor: pointer; user-select: none; }
+    </style>
+    <script>
+        let isDragging = false;
+        const centerX = 150; // Middelpunt van de knop in de SVG
+        const centerY = 150;
+
+        function startDrag(e) {
+            isDragging = true;
+            updateKnob(e);
+        }
+
+        function stopDrag() {
+            isDragging = false;
+            alert(document.getElementById("volumeText").textContent) 
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+            updateKnob(e);
+        }
+
+        function updateKnob(e) {
+            // Verkrijg de bounding box van de SVG om muisposities correct te berekenen
+            const svg = document.getElementById("knobSvg");
+            const rect = svg.getBoundingClientRect();
+            
+            // Bereken muispositie relatief tot het middelpunt van de knop
+            const mouseX = (e.clientX || e.touches[0].clientX) - rect.left - centerX;
+            const mouseY = (e.clientY || e.touches[0].clientY) - rect.top - centerY;
+
+            // Bereken de hoek in radialen en zet om naar graden (-180 tot 180)
+            let angle = Math.atan2(mouseY, mouseX) * (180 / Math.PI);
+            
+            // Corrigeer de hoek zodat 0 graden onderaan/links begint (zoals een echte volumeknop)
+            // We mappen het bruikbare bereik van -135 graden tot +135 graden
+            let normalizedAngle = angle + 90;
+            if (normalizedAngle < -180) normalizedAngle += 360;
+            if (normalizedAngle > 180) normalizedAngle -= 360;
+
+            // Begrenzing (niet verder draaien dan het minimum/maximum)
+            if (normalizedAngle < -135) normalizedAngle = -135;
+            if (normalizedAngle > 135) normalizedAngle = 135;
+
+            // Bereken percentage (van 0 tot 100%) gebaseerd op de hoek (-135 tot 135 is 270 graden bereik)
+            const percentage = Math.round(((normalizedAngle + 135) / 270) * 100);
+
+            // Update de visuele weergave in de SVG (draai de wijzerstreep)
+            // We roteren de wijzer live mee met de berekende hoek
+            document.getElementById("knobGrip").setAttribute("transform", `rotate(${normalizedAngle} ${centerX} ${centerY})`);
+            document.getElementById("volumeText").textContent = percentage + "%";
+       
+
+            // STUUR DATA NAAR JAVA
+            if (window.javaApp && typeof window.javaApp.onVolumeChange === 'function') {
+                window.javaApp.onVolumeChange(percentage);
+            }
+        }
+    </script>
+</head>
+<body onmousemove="drag(event)" onmouseup="stopDrag()">
+
+    <h2>Volumeknop (Sleep om te draaien)</h2>
+
+    <!-- De SVG Volumeknop -->
+    <svg id="knobSvg" width="300" height="300" onmousedown="startDrag(event)">
+        <!-- Buitenste ring (schaalverdeling) -->
+        <circle cx="150" cy="150" r="90" fill="none" stroke="#2c2c35" stroke-width="12" stroke-dasharray="420" stroke-linecap="round" />
+        
+        <!-- De fysieke knop zelf -->
+        <circle cx="150" cy="150" r="70" fill="#3a3a45" stroke="#4f4f5e" stroke-width="3" />
+        
+        <!-- Het groepselement dat gaat roteren (de grip/wijzer) -->
+        <g id="knobGrip" transform="rotate(-135 150 150)">
+            <!-- Het indicatiestreepje op de knop -->
+            <line x1="150" y1="150" x2="150" y2="90" stroke="#00ffcc" stroke-width="6" stroke-linecap="round" />
+            <circle cx="150" cy="95" r="4" fill="#1e1e24" />
+        </g>
+
+        <!-- Tekst in het midden -->
+        <text id="volumeText" x="150" y="275" font-size="24" fill="#00ffcc" font-weight="bold" text-anchor="middle">0%</text>
+    </svg>
+
+</body>
+</html>

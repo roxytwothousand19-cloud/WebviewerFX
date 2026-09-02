@@ -1,0 +1,43 @@
+<svg width="300" height="200" xmlns="http://www.w3.org/2000/svg" id="toggleSvg">
+  <!-- Achtergrond toggle -->
+  <rect x="30" y="60" width="240" height="80" rx="10" 
+        fill="lightgray" stroke="navy" stroke-width="2"/>
+  
+  <!-- Segmenten ondergrond -->
+  <line x1="90" y1="60" x2="90" y2="140" stroke="navy" stroke-width="1" opacity="0.3"/>
+  <line x1="150" y1="60" x2="150" y2="140" stroke="navy" stroke-width="1" opacity="0.3"/>
+  <line x1="210" y1="60" x2="210" y2="140" stroke="navy" stroke-width="1" opacity="0.3"/>
+  
+  <!-- Actieve knop (cirkel) -->
+  <circle id="toggleCircle" cx="60" cy="100" r="28" 
+          fill="lightblue" stroke="navy" stroke-width="2" 
+          style="cursor: pointer; transition: cx 0.3s ease-out;"/>
+  
+  <!-- Labels -->
+  <text x="60" y="175" text-anchor="middle" font-size="12">Uit</text>
+  <text x="120" y="175" text-anchor="middle" font-size="12">Laag</text>
+  <text x="180" y="175" text-anchor="middle" font-size="12">Midden</text>
+  <text x="240" y="175" text-anchor="middle" font-size="12">Hoog</text>
+  
+  <!-- Waarde display -->
+  <foreignObject x="80" y="20" width="140" height="30">
+    <div xmlns="http://www.w3.org/1999/xhtml" 
+         style="background: lightyellow; padding: 5px; border-radius: 5px; text-align: center; font-weight: bold;">
+      <span id="valueDisplay">Waarde: 1 (Uit)</span>
+    </div>
+  </foreignObject>
+  
+  <script type="text/javascript"><![CDATA[
+    let stand = 1;
+    const positions = [60, 120, 180, 240];
+    const labels = ['Uit', 'Laag', 'Midden', 'Hoog'];
+    const circle = document.getElementById('toggleCircle');
+    const display = document.getElementById('valueDisplay');
+    
+    circle.addEventListener('click', function() {
+      stand = stand === 4 ? 1 : stand + 1;
+      circle.setAttribute('cx', positions[stand - 1]);
+      display.textContent = 'Waarde: ' + stand + ' (' + labels[stand - 1] + ')';
+    });
+  ]]></script>
+</svg>

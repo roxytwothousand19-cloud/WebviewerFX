@@ -1,0 +1,20 @@
+/* Syntax highlighting voor de XML/SVG CodeArea.
+   De style-classes worden gezet in WebEditorApp.computeXmlHighlighting(). */
+
+/* Basis-lettertype hier zetten (niet inline in Java): zo komen font-family,
+   font-size en font-weight allemaal uit dezelfde stylesheet.
+   Let op: het lettertype moet een echte bold-/italic-variant hebben. "Monaco"
+   heeft er maar één (Regular), dus daarmee doet -fx-font-weight niets. Menlo en
+   Courier New hebben wel een bold-face. */
+.code-area .text {
+    -fx-font-family: "Menlo", "Courier New", monospace;
+    -fx-font-size: 16px;
+}
+
+.tagmark   { -fx-fill: #808080; }
+.anytag    { -fx-fill: #7c4dff; -fx-font-weight: bold; }
+.attribute { -fx-fill: #1565c0; }
+.avalue    { -fx-fill: #2e7d32; }
+.comment   { -fx-fill: #999999; -fx-font-style: italic; }
+.cdata     { -fx-fill: #b26a00; }
+.prolog    { -fx-fill: #999999; }
